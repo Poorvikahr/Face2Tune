@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Emotion-Based Spotify Recommender</title>
+  <style>
+    body {
+      background: #111;
+      color: white;
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      height: 100vh;
+    }
+
+    .left-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-right: 2px solid #333;
+      padding: 20px;
+    }
+
+    .right-panel {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .track-card, .playlist-card {
+      background: #1e1e1e;
+      margin: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      text-align: center;
+      width: 90%;
+    }
+
+    img {
+      border-radius: 10px;
+      width: 100%;
+      max-height: 180px;
+      object-fit: cover;
+    }
+
+    button {
+      background: #1db954;
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    button:hover { background: #1ed760; }
+  </style>
+</head>
+<body>
+  <div class="left-panel">
+    <h1>🎧 Emotion Music Player</h1>
+    <img src="/video_feed" width="480" height="360">
+    <h2 id="emotion">Detecting emotion...</h2>
+    <button onclick="fetchMusic()">Get Recommendations</button>
+  </div>
+
+  <div class="right-panel">
+    <h2>🎶 Recommended Songs</h2>
+    <div id="songs"></div>
+    <h2>📀 Recommended Playlists</h2>
+    <div id="playlists"></div>
+  </div>
+
+  <script>
+    async function updateEmotion() {
+      const res = await fetch('/get_emotion');
+      const data = await res.json();
+      document.getElementById('emotion').innerText = "Emotion: " + (data.emotion || "Detecting...");
+    }
+
+    async function fetchMusic() {
+      const emotionData = await fetch('/get_emotion').then(r => r.json());
+      const emotion = emotionData.emotion || 'happy';
+      const res = await fetch(`/get_music?emotion=${emotion}&language=kannada`);
+      const data = await res.json();
+
+      if (data.tracks) {
+        const songsHTML = data.tracks.map(t => `
+          <div class="track-card">
+            <img src="${t.image}">
+            <h3>${t.name}</h3>
+            <p>${t.artist}</p>
+            <a href="${t.spotify_url}" target="_blank">
+              <button>Play on Spotify 🎵</button>
+            </a>
+          </div>
+        `).join('');
+        document.getElementById('songs').innerHTML = songsHTML;
+      }
+
+      if (data.playlists) {
+        const playlistsHTML = data.playlists.map(p => `
+          <div class="playlist-card">
+            <img src="${p.image}">
+            <h3>${p.name}</h3>
+            <a href="${p.spotify_url}" target="_blank">
+              <button>Open Playlist 🎧</button>
+            </a>
+          </div>
+        `).join('');
+        document.getElementById('playlists').innerHTML = playlistsHTML;
+      }
+    }
+
+    setInterval(updateEmotion, 2000);
+  </script>
+</body>
+</html>
